@@ -17,8 +17,6 @@ import json
 from graph import InfrastructureGraph
 from cascade import CascadeSimulator
 from optimizer import GreedyOptimizer, GeneticOptimizer, IntegerProgrammingOptimizer
-from annealing import SimulatedAnnealingOptimizer, ReverseAnnealingOptimizer
-from qaoa import QAOAOptimizer
 from hybrid import HybridLocalSearch
 from config import DEFAULT_BUDGET, BENCHMARKING, CASCADE_SENSITIVITY_SCENARIOS
 
@@ -76,26 +74,15 @@ class FairBenchmark:
                 try:
                     if solver_name == 'Genetic Algorithm':
                         solver = solver_class(
-                            self.graph, self.cascade, self.budget,
+                            self.graph, self.budget, test_failures,
                             pop_size=20, generations=25  # Fair budget: ~500 evals
                         )
-                    elif solver_name == 'Simulated Annealing':
+                    elif solver_name == 'Integer Programming':
                         solver = solver_class(
-                            self.graph, self.cascade, self.budget,
-                            num_reads=50  # Fair budget: ~500 cascades
-                        )
-                    elif solver_name == 'Parallel Tempering':
-                        solver = solver_class(
-                            self.graph, self.cascade, self.budget,
-                            num_chains=4, num_reads=50  # ~2000 cascades total
-                        )
-                    elif solver_name == 'QAOA':
-                        solver = solver_class(
-                            self.graph, self.cascade, self.budget,
-                            p_layers=2
+                            self.graph, self.budget, test_failures
                         )
                     else:
-                        solver = solver_class(self.graph, self.cascade, self.budget)
+                        solver = solver_class(self.graph, self.budget, test_failures)
                     
                     # Run solver
                     solution, impact = solver.optimize()
@@ -125,8 +112,6 @@ class FairBenchmark:
         solvers = {
             'Greedy': GreedyOptimizer,
             'Genetic Algorithm': GeneticOptimizer,
-            'Simulated Annealing': SimulatedAnnealingOptimizer,
-            'QAOA': QAOAOptimizer,
         }
         
         # Integer Programming only for small graphs

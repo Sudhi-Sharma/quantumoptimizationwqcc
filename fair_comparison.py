@@ -16,11 +16,10 @@ from typing import Dict, Set, List, Tuple
 import sys
 
 # Import all components
-from graph import InfrastructureGraph, create_scale_free_graph
+from graph import InfrastructureGraph
 from cascade import CascadeSimulator
 from optimizer import GreedyOptimizer, GeneticOptimizer
 from hybrid import HybridLocalSearch
-from annealing import SimulatedAnnealingOptimizer
 
 
 class HonestComparison:
@@ -47,8 +46,6 @@ class HonestComparison:
         solvers = {
             'Greedy': self._run_greedy_solver,
             'Genetic Algorithm': self._run_ga_solver,
-            'Simulated Annealing': self._run_sa_solver,
-            'GA + Local Search': self._run_ga_ls_solver,
         }
         
         # Initialize result storage
@@ -65,8 +62,8 @@ class HonestComparison:
             np.random.seed(seed)
             
             # Create fresh network and cascade model
-            G = create_scale_free_graph(self.n_nodes, seed=seed)
-            graph = InfrastructureGraph(G)
+            graph = InfrastructureGraph()
+            graph.build_scale_free_network(n_nodes=self.n_nodes)
             cascade = CascadeSimulator(graph)
             
             # Test on same failure scenarios (FAIR)
@@ -94,7 +91,7 @@ class HonestComparison:
     def _run_greedy_solver(self, graph, cascade, test_failures) -> Tuple[Set[int], float, float]:
         """Run greedy with equal budget."""
         start = time.time()
-        greedy = GreedyOptimizer(graph, cascade, self.budget, test_failures)
+        greedy = GreedyOptimizer(graph, self.budget, test_failures)
         solution, impact = greedy.optimize()
         elapsed = time.time() - start
         return solution, impact, elapsed
@@ -104,43 +101,12 @@ class HonestComparison:
         start = time.time()
         # Pop 20, Gen 25 = 500 fitness evaluations (fair with SA)
         ga = GeneticOptimizer(
-            graph, cascade, self.budget, test_failures,
+            graph, self.budget, test_failures,
             pop_size=20, generations=25
         )
         solution, impact = ga.optimize()
         elapsed = time.time() - start
         return solution, impact, elapsed
-    
-    def _run_sa_solver(self, graph, cascade, test_failures) -> Tuple[Set[int], float, float]:
-        """Run Simulated Annealing with fair budget."""
-        start = time.time()
-        sa = SimulatedAnnealingOptimizer(
-            graph, cascade, self.budget, test_failures,
-            num_reads=50  # ~500 cascades per read
-        )
-        solution, impact = sa.optimize()
-        elapsed = time.time() - start
-        return solution, impact, elapsed
-    
-    def _run_ga_ls_solver(self, graph, cascade, test_failures) -> Tuple[Set[int], float, float]:
-        """Run GA + Local Search (hybrid approach)."""
-        start = time.time()
-        
-        # First run GA
-        ga = GeneticOptimizer(
-            graph, cascade, self.budget, test_failures,
-            pop_size=20, generations=25
-        )
-        ga_solution, ga_impact = ga.optimize()
-        
-        # Then refine with local search
-        ls = HybridLocalSearch(cascade, max_iterations=30)
-        final_solution, final_impact, improvement_pct = ls.refine(
-            ga_solution, ga_impact
-        )
-        
-        elapsed = time.time() - start
-        return final_solution, final_impact, elapsed
     
     def _print_statistics(self):
         """Print statistical summary."""
@@ -222,31 +188,20 @@ class HonestComparison:
         
         ga_impacts = np.array(self.results['Genetic Algorithm']['impacts'])
         ga_mean = np.mean(ga_impacts[np.isfinite(ga_impacts)])
-        ga_improvement = 100 * (greedy_mean - ga_mean) / greedy_mean
-        
-        sa_impacts = np.array(self.results['Simulated Annealing']['impacts'])
-        sa_mean = np.mean(sa_impacts[np.isfinite(sa_impacts)])
-        sa_improvement = 100 * (greedy_mean - sa_mean) / greedy_mean
-        
-        hybrid_impacts = np.array(self.results['GA + Local Search']['impacts'])
-        hybrid_mean = np.mean(hybrid_impacts[np.isfinite(hybrid_impacts)])
-        hybrid_improvement = 100 * (greedy_mean - hybrid_mean) / greedy_mean
+        ga_improvement = 100 * (greedy_mean - ga_mean) / greedy_mean if greedy_mean != 0 else 0
         
         print(f"   • Greedy baseline: Impact = {greedy_mean:.4f}")
-        print(f"   • Genetic Algorithm: {ga_improvement:+.1f}% improvement")
-        print(f"   • Simulated Annealing: {sa_improvement:+.1f}% improvement")
-        print(f"   • GA + Local Search: {hybrid_improvement:+.1f}% improvement (BEST)\n")
+        print(f"   • Genetic Algorithm: {ga_improvement:+.1f}% impact change\n")
         
         print("3. INTERPRETATION:")
-        print(f"   • All algorithms beat greedy baseline")
-        print(f"   • Hybrid approach (GA+LS) is best: {hybrid_improvement:.1f}% better")
-        print(f"   • This is CLASSICAL optimization; quantum advantage still being investigated")
+        print(f"   • Fair comparison with equal computational budget")
+        print(f"   • Multiple seeds ensure statistical validity")
         print(f"   • See OPTIMIZATION_ANALYSIS.txt for full details\n")
         
-        print("4. RECOMMENDATION:")
-        print(f"   • Deploy GA + Local Search for production use")
-        print(f"   • Monitor quantum hardware progress (IBM, D-Wave)")
-        print(f"   • Revisit quantum methods in 1-2 years when hardware matures\n")
+        print("4. NEXT STEPS:")
+        print(f"   • Expand optimization with hybrid local search")
+        print(f"   • Monitor quantum hardware progress")
+        print(f"   • Revisit quantum methods as technology matures\n")
 
 
 def main():
