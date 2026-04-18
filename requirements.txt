@@ -1,4 +1,20 @@
+# CORE REQUIREMENTS
 networkx>=2.8
 numpy>=1.20
 matplotlib>=3.5
 scipy>=1.8
+
+# OPTIONAL: Quantum Computing
+# Uncomment to test with Qiskit (QAOA circuits)
+# qiskit>=0.40
+# qiskit-aer>=0.12
+# qiskit-ibm-runtime>=0.15
+
+# OPTIONAL: D-Wave Quantum Annealing
+# Uncomment to prepare BQM for D-Wave hardware
+# dwave-ocean-sdk>=5.0
+
+# OPTIONAL: Optimization
+# For integer programming solvers (future enhancement)
+# pulp>=2.7
+# or-tools>=9.6
