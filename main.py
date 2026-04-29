@@ -38,7 +38,7 @@ def main():
     print("-" * 70)
     
     graph = InfrastructureGraph(seed=42)
-    graph.build_scale_free_network(n_nodes=DEFAULT_NUM_NODES)
+    graph.build_scale_free_network(n_nodes=30)
     
     stats = graph.get_network_stats()
     print(f"✓ Network built:")
@@ -87,7 +87,7 @@ def main():
     print("\n[PHASE 4] Running Optimization Algorithms...")
     print("-" * 70)
     
-    results = compare_optimizers(graph, DEFAULT_BUDGET, test_failures, timeout=60)
+    results = compare_optimizers(graph, DEFAULT_BUDGET, test_failures)
     
     # ===== PHASE 5: DETAILED EVALUATION =====
     print("\n[PHASE 5] Detailed Evaluation of Best Solutions...")
@@ -122,7 +122,7 @@ def main():
         # Plot 1: Network statistics
         print("  • Network statistics...")
         plot_network_statistics(graph)
-        plt.savefig('/tmp/network_stats.png', dpi=150, bbox_inches='tight')
+        plt.savefig('outputs/network_stats.png', dpi=150, bbox_inches='tight')
         plt.close()
         
         # Plot 2: Network structure with best solution
@@ -132,14 +132,14 @@ def main():
         
         visualize_network(graph, title=f'Infrastructure Network (Best: {best_method})',
                         highlight_nodes=best_nodes)
-        plt.savefig('/tmp/network_structure.png', dpi=150, bbox_inches='tight')
+        plt.savefig('outputs/network_stats.png', dpi=150, bbox_inches='tight')
         plt.close()
         
         # Plot 3: Cascade evolution
         print("  • Cascade evolution...")
         visualize_cascade_evolution(graph, initial_failures=[test_failures[0]],
                                    title='Cascade Failure Propagation')
-        plt.savefig('/tmp/cascade_evolution.png', dpi=150, bbox_inches='tight')
+        plt.savefig('outputs/network_stats.png', dpi=150, bbox_inches='tight')
         plt.close()
         
         print("✓ Visualizations saved to /tmp/")
