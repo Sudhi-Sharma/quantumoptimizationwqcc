@@ -38,7 +38,7 @@ def main():
     print("-" * 70)
     
     graph = InfrastructureGraph(seed=42)
-    graph.build_scale_free_network(n_nodes=30)
+    graph.build_scale_free_network(n_nodes=DEFAULT_NUM_NODES)
     
     stats = graph.get_network_stats()
     print(f"✓ Network built:")
